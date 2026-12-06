@@ -406,8 +406,6 @@
     const edgeCount = document.getElementById("edgeCount");
     const relation = document.getElementById("relation");
     const camera = {u:0, v:0, zoom:1};
-    const characterImages={};
-    ulyssesCharacters.forEach(character=>{try{const image=localStorage.getItem("topos-ulysses-image-"+character.id);if(image)characterImages[character.id]=image;}catch(error){}});
     const state = {scope:"cross", mode:"social", nodes:[], edges:[], linkMode:false, linkStart:null, dragging:null, panning:null, scene:"map"};
     const graphs={social:{nodes:[],edges:[]},ulysses:{nodes:[],edges:[]}};
     const ulyssesCharacters=[
@@ -427,6 +425,8 @@
       {id:"josie-breen",name:"Josie Breen",note:"Bloom’s old romantic interest, now married to Denis Breen; she meets Bloom during the day."},
       {id:"the-citizen",name:"The Citizen",note:"Unnamed nationalist figure who confronts Bloom in Barney Kiernan’s pub in “Cyclops.”"}
     ];
+    const characterImages={};
+    ulyssesCharacters.forEach(character=>{try{const image=localStorage.getItem("topos-ulysses-image-"+character.id);if(image)characterImages[character.id]=image;}catch(error){}});
     const ulyssesEpisodes=[
       ["01","Telemachus"],["02","Nestor"],["03","Proteus"],["04","Calypso"],["05","Lotus Eaters"],["06","Hades"],
       ["07","Aeolus"],["08","Lestrygonians"],["09","Scylla and Charybdis"],["10","Wandering Rocks"],["11","Sirens"],["12","Cyclops"],
@@ -813,7 +813,6 @@
     document.addEventListener("fullscreenchange",updateFullscreenButton);
     loadPreset("cross");
     renderCharacterRoster();
-  </script>);
   </script>
 </body>
 </html>
