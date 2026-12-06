@@ -650,6 +650,7 @@
     }
     async function toggleFullscreen() {
       if(document.fullscreenElement===mapPanel){await document.exitFullscreen();return;}
+      if(mapPanel.classList.contains("mode-fullscreen-fallback")){mapPanel.classList.remove("mode-fullscreen-fallback");updateFullscreenButton();return;}
       set70View(false);
       if(mapPanel.requestFullscreen){
         try{await mapPanel.requestFullscreen();}catch(error){mapPanel.classList.add("mode-fullscreen-fallback");}
@@ -657,10 +658,11 @@
       updateFullscreenButton();
     }
     function updateFullscreenButton() {
-      const active=document.fullscreenElement===mapPanel||mapPanel.classList.contains("mode-fullscreen-fallback");
+      const fallback=mapPanel.classList.contains("mode-fullscreen-fallback");
+      const active=document.fullscreenElement===mapPanel||fallback;
       document.getElementById("fullScreen").textContent=active?"Exit full screen":"Full screen";
       document.getElementById("fullScreen").setAttribute("aria-pressed",String(active));
-      if(document.fullscreenElement!==mapPanel)mapPanel.classList.remove("mode-fullscreen-fallback");
+      if(document.fullscreenElement!==mapPanel&&!fallback)mapPanel.classList.remove("mode-fullscreen-fallback");
     }
     function addRelationshipFromForm() {
       const fromId=document.getElementById("relFrom").value,toId=document.getElementById("relTo").value;
