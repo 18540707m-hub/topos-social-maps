@@ -104,6 +104,22 @@
     .node.selected .node-label-plate { stroke: #f1c978; stroke-width: 2; }
     .node text { fill: #eef4f6; font-size: 10px; font-weight: 680; pointer-events: none; }
     .node .sub { fill: #aabac5; font-size: 8px; font-weight: 500; }
+    .site-tabs { display: flex; gap: 7px; align-items: center; }
+    .site-tab { background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 10px; padding: 9px 13px; font-size: 12px; font-weight: 700; }
+    .site-tab:hover { color: var(--ink); background: #ffffff0b; }
+    .site-tab.active { color: var(--mint); border-color: #73cdb066; background: #19352f; }
+    .workspace>[hidden] { display: none; }
+    .character-panel { padding: 18px; align-self: start; min-width: 0; }
+    .character-intro { color: var(--muted); font-size: 11px; line-height: 1.55; margin: 0 0 12px; }
+    .character-list { display: grid; gap: 7px; max-height: 510px; overflow: auto; padding-right: 3px; }
+    .character-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: start; gap: 8px; border: 1px solid #34475c; background: #132136; border-radius: 10px; padding: 9px; }
+    .character-row strong { display: block; color: var(--ink); font-size: 11px; line-height: 1.3; }
+    .character-row p { color: #9eafbc; font-size: 10px; line-height: 1.45; margin: 4px 0 0; }
+    .add-character { border: 1px solid #54786f; border-radius: 7px; color: var(--mint); background: #19352f; padding: 6px 8px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .add-character:disabled { color: #82938e; border-color: #405650; background: #1a2a2c; cursor: default; }
+    .source-note { border-top: 1px solid #2a3b50aa; margin-top: 13px; padding-top: 11px; color: var(--dim); font-size: 10px; line-height: 1.55; }
+    .source-note a { color: #a6c8ed; text-decoration: underline; text-underline-offset: 2px; }
+    .character-piece { fill: #a7b8ff; stroke: #e1e7ff; stroke-width: 1; }
     .scene-switch { display: flex; gap: 5px; align-items: center; }
     .scene-button { border: 1px solid #34475c; border-radius: 8px; color: #aebbc5; background: #132136; padding: 7px 9px; font-size: 10px; font-weight: 650; }
     .scene-button.active { border-color: #73cdb0; color: #a7f0d1; background: #19352f; }
@@ -152,18 +168,21 @@
   <div class="wrap">
     <header>
       <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>topos <span style="color:var(--mint)">/</span> social maps</span></div>
-      <div class="header-note">A workspace for relationships and context</div>
+      <nav class="site-tabs" role="tablist" aria-label="Product areas">
+        <button class="site-tab active" id="socialTab" role="tab" aria-selected="true">Social maps</button>
+        <button class="site-tab" id="otherUsesTab" role="tab" aria-selected="false">Other uses</button>
+      </nav>
     </header>
 
     <main>
       <section class="hero">
-        <div class="eyebrow">See the structure behind the feed</div>
-        <h1>Map the relationships that matter.</h1>
-        <p>Choose what your map is made of, add the people or posts you care about, then draw the connections between them. Start with a clear view; refine it as your questions change.</p>
+        <div class="eyebrow" id="heroEyebrow">See the structure behind the feed</div>
+        <h1 id="heroTitle">Map the relationships that matter.</h1>
+        <p id="heroDescription">Choose what your map is made of, add the people or posts you care about, then draw the connections between them. Start with a clear view; refine it as your questions change.</p>
       </section>
 
-      <section class="workspace" aria-label="Interactive relationship map builder">
-        <aside class="panel controls">
+      <section class="workspace" id="mapWorkspace" aria-label="Interactive relationship map builder">
+        <aside class="panel controls" id="socialControls">
           <div class="control-group">
             <div class="section-label"><span class="step">01</span> Choose a map base</div>
             <div class="choices" role="group" aria-label="Map base">
@@ -208,6 +227,13 @@
           </div>
         </aside>
 
+        <aside class="panel character-panel" id="characterPanel" hidden>
+          <div class="section-label"><span class="step">Ulysses</span> Character index</div>
+          <p class="character-intro">A working roster of key characters and textual context. These notes are not map connections: add characters one at a time, then decide together which relationships the evidence supports.</p>
+          <div class="character-list" id="characterList"></div>
+          <div class="source-note">Starter roster informed by <a href="https://www.britishlibrary.cn/en/works/an-introduction-to-ulysses/" target="_blank" rel="noopener">The British Library</a> and <a href="https://www.sparknotes.com/lit/ulysses/characters/" target="_blank" rel="noopener">SparkNotes’ character list</a>.</div>
+        </aside>
+
         <section class="panel map-panel" aria-label="Map canvas">
           <div class="map-top">
             <div>
@@ -219,8 +245,8 @@
               <button class="scene-button" id="pyramidView" aria-pressed="false">Cell hierarchy</button>
             </div>
             <div class="map-stats" aria-live="polite">
-              <span class="stat"><b id="nodeCount">0</b> items</span>
-              <span class="stat"><b id="edgeCount">0</b> connections</span>
+              <span class="stat"><b id="nodeCount">0</b> <span id="nodeStatLabel">items</span></span>
+              <span class="stat"><b id="edgeCount">0</b> <span id="edgeStatLabel">connections</span></span>
             </div>
           </div>
           <div class="canvas-wrap" id="canvasWrap">
@@ -240,16 +266,16 @@
               <g id="nodes"></g>
               <g id="pyramid" style="display:none"></g>
             </svg>
-            <div class="empty-hint">Add an item to begin your map</div>
+            <div class="empty-hint" id="emptyHint">Add an item to begin your map</div>
           </div>
           <div class="canvas-tip" id="canvasTip">A tiled map with no fixed edge. Drag the board to travel; drag a marker to move it.</div>
           <div class="map-footer">
-            <div class="legend"><span><i class="dot"></i> Account</span><span><i class="dot post"></i> Post</span></div>
+            <div class="legend"><span><i class="dot" id="legendDotOne"></i><span id="legendOne">Account</span></span><span><i class="dot post" id="legendDotTwo"></i><span id="legendTwo">Post</span></span></div>
             <div class="status" id="status" aria-live="polite">Sample map loaded</div>
           </div>
         </section>
       </section>
-      <p class="note"><strong>Built for social media work, with room beyond it.</strong> The same map structure can describe relationships in other communities, organizations, and connected systems.</p>
+      <p class="note"><strong>Built for social media work, with room beyond it.</strong> The same map structure can describe relationships in literature, communities, organizations, and other connected systems.</p>
     </main>
   </div>
 
@@ -317,7 +343,25 @@
     const edgeCount = document.getElementById("edgeCount");
     const relation = document.getElementById("relation");
     const camera = {u:0, v:0};
-    const state = {scope:"cross", nodes:[], edges:[], linkMode:false, linkStart:null, dragging:null, panning:null, scene:"map"};
+    const state = {scope:"cross", mode:"social", nodes:[], edges:[], linkMode:false, linkStart:null, dragging:null, panning:null, scene:"map"};
+    const graphs={social:{nodes:[],edges:[]},ulysses:{nodes:[],edges:[]}};
+    const ulyssesCharacters=[
+      {id:"stephen-dedalus",name:"Stephen Dedalus",note:"Young writer and teacher; son of Simon and May Dedalus. Shares the Martello Tower with Mulligan and Haines, then meets Bloom during the day."},
+      {id:"leopold-bloom",name:"Leopold Bloom",note:"Dublin advertising canvasser; husband of Molly and father of Milly and Rudy. Encounters Stephen and brings him to safety after the Nighttown disturbance."},
+      {id:"molly-bloom",name:"Marion “Molly” Bloom",note:"Leopold’s wife, a singer, and mother of Milly and Rudy. Blazes Boylan manages her concert tour and is her lover on June 16."},
+      {id:"buck-mulligan",name:"Malachi “Buck” Mulligan",note:"Medical student and Stephen’s friend and tower-mate. His joking manner repeatedly clashes with Stephen’s seriousness."},
+      {id:"haines",name:"Haines",note:"English visitor staying at the Martello Tower with Stephen and Mulligan; interested in Irish language and culture."},
+      {id:"simon-dedalus",name:"Simon Dedalus",note:"Stephen’s father, a singer and storyteller. He appears in Bloom’s wider Dublin circle and at Paddy Dignam’s funeral."},
+      {id:"millicent-bloom",name:"Millicent “Milly” Bloom",note:"Leopold and Molly’s daughter. Away in Mullingar learning photography; her letter and family ties matter to Bloom."},
+      {id:"rudy-bloom",name:"Rudy Bloom",note:"Leopold and Molly’s infant son, who died shortly after birth. His loss shapes the couple’s family history."},
+      {id:"blazes-boylan",name:"Hugh “Blazes” Boylan",note:"Molly’s concert manager and lover. Bloom knows of Boylan’s planned afternoon visit."},
+      {id:"martin-cunningham",name:"Martin Cunningham",note:"One of Bloom’s acquaintances. He is among the men at Dignam’s funeral and sometimes intervenes on Bloom’s behalf."},
+      {id:"paddy-dignam",name:"Patrick “Paddy” Dignam",note:"Recently deceased acquaintance of Bloom. His funeral brings Bloom together with Simon Dedalus and other Dubliners."},
+      {id:"gerty-macdowell",name:"Gerty MacDowell",note:"Young woman Bloom encounters on Sandymount Strand in the “Nausicaa” episode."},
+      {id:"martha-clifford",name:"Martha Clifford",note:"Bloom’s letter correspondent, addressed through the pseudonym Henry Flower."},
+      {id:"josie-breen",name:"Josie Breen",note:"Bloom’s old romantic interest, now married to Denis Breen; she meets Bloom during the day."},
+      {id:"the-citizen",name:"The Citizen",note:"Unnamed nationalist figure who confronts Bloom in Barney Kiernan’s pub in “Cyclops.”"}
+    ];
 
     function announce(message) { statusEl.textContent = message; }
     function safeText(value) { return String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -331,10 +375,12 @@
       return {u:camera.u+(dx+dy)/2, v:camera.v+(dy-dx)/2};
     }
     function loadPreset(scope) {
+      state.mode="social";
       const preset = presets[scope];
       state.scope = scope;
       state.nodes = preset.nodes.map(node => ({...node}));
       state.edges = preset.edges.map(edge => ({...edge}));
+      graphs.social={nodes:state.nodes,edges:state.edges};
       state.linkMode = false; state.linkStart = null;
       document.getElementById("linkMode").classList.remove("active");
       document.getElementById("linkMode").setAttribute("aria-pressed", "false");
@@ -379,8 +425,10 @@
       const selected=state.linkStart===node.id?" selected":"";
       let piece=node.type==="post"
         ? '<path class="post-piece" d="M-11 -2 L7 -2 L12 3 L12 20 L-11 20 Z"></path><path d="M7 -2 L7 4 L12 4" fill="none" stroke="#725b30"></path><path d="M-6 7 H7 M-6 12 H7" stroke="#725b30" stroke-width="1.4"></path>'
-        : '<ellipse class="account-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="account-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="account-piece" cx="0" cy="-9" r="6"></circle>';
-      return '<g class="node'+selected+'" data-id="'+node.id+'"><ellipse class="node-shadow" cx="'+p.x+'" cy="'+(p.y+2)+'" rx="24" ry="7"></ellipse><rect class="node-stem" x="'+(p.x-4)+'" y="'+(p.y-h)+'" width="8" height="'+(h-4)+'" rx="3"></rect><g transform="translate('+p.x+' '+(p.y-h)+')">'+piece+'<rect class="node-label-plate" x="-72" y="-55" width="144" height="28" rx="7"></rect><text text-anchor="middle" y="-43">'+safeText(node.label)+'</text><text class="sub" text-anchor="middle" y="-32">'+safeText(node.sub|| (node.type==="post"?"Post":"Account"))+'</text></g></g>';
+        : node.type==="character"
+          ? '<ellipse class="character-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="character-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="character-piece" cx="0" cy="-9" r="6"></circle>'
+          : '<ellipse class="account-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="account-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="account-piece" cx="0" cy="-9" r="6"></circle>';
+      return '<g class="node'+selected+'" data-id="'+node.id+'"><ellipse class="node-shadow" cx="'+p.x+'" cy="'+(p.y+2)+'" rx="24" ry="7"></ellipse><rect class="node-stem" x="'+(p.x-4)+'" y="'+(p.y-h)+'" width="8" height="'+(h-4)+'" rx="3"></rect><g transform="translate('+p.x+' '+(p.y-h)+')">'+piece+'<rect class="node-label-plate" x="-72" y="-55" width="144" height="28" rx="7"></rect><text text-anchor="middle" y="-43">'+safeText(node.label)+'</text><text class="sub" text-anchor="middle" y="-32">'+safeText(node.sub||(node.type==="post"?"Post":node.type==="character"?"Ulysses character":"Account"))+'</text></g></g>';
     }
     function drawPyramid() {
       const tiers=[
@@ -420,12 +468,63 @@
       announce(isMap?"Map board view":"Cell hierarchy view");
     }
     function render() {
+      graphs[state.mode]={nodes:state.nodes,edges:state.edges};
       drawBoard(); drawPyramid();
       edgesLayer.innerHTML=state.edges.map(drawLine).join("");
       nodesLayer.innerHTML=state.nodes.map(drawNode).join("");
       nodeCount.textContent=state.nodes.length;
       edgeCount.textContent=state.edges.length;
       wrap.classList.toggle("empty",state.nodes.length===0);
+    }
+    function renderCharacterRoster() {
+      const list=document.getElementById("characterList");
+      list.innerHTML=ulyssesCharacters.map(character=>{
+        const added=state.nodes.some(node=>node.characterId===character.id);
+        return '<article class="character-row"><div><strong>'+safeText(character.name)+'</strong><p>'+safeText(character.note)+'</p></div><button class="add-character" data-character="'+character.id+'" '+(added?"disabled":"")+'>'+(added?"Added":"Add to map")+'</button></article>';
+      }).join("");
+    }
+    function switchTab(mode) {
+      if(mode===state.mode) return;
+      graphs[state.mode]={nodes:state.nodes,edges:state.edges};
+      state.mode=mode;
+      const social=mode==="social",graph=graphs[mode];
+      state.nodes=graph.nodes;state.edges=graph.edges;
+      state.linkStart=null;state.linkMode=false;state.panning=null;state.dragging=null;
+      document.getElementById("socialControls").hidden=!social;
+      document.getElementById("characterPanel").hidden=social;
+      document.getElementById("socialTab").classList.toggle("active",social);
+      document.getElementById("socialTab").setAttribute("aria-selected",String(social));
+      document.getElementById("otherUsesTab").classList.toggle("active",!social);
+      document.getElementById("otherUsesTab").setAttribute("aria-selected",String(!social));
+      document.getElementById("heroEyebrow").textContent=social?"See the structure behind the feed":"Experiment / literature";
+      document.getElementById("heroTitle").textContent=social?"Map the relationships that matter.":"Build a character map for Ulysses.";
+      document.getElementById("heroDescription").textContent=social
+        ?"Choose what your map is made of, add the people or posts you care about, then draw the connections between them. Start with a clear view; refine it as your questions change."
+        :"Start with a sourced character roster and an empty map. Add a figure when you are ready, then decide together which relationship to represent and what evidence supports it.";
+      document.getElementById("mapTitle").textContent=social?presets[state.scope].title:"Ulysses character map";
+      document.getElementById("mapSubtitle").textContent=social?presets[state.scope].subtitle:"An empty graph for relationships we choose to establish";
+      document.getElementById("nodeStatLabel").textContent=social?"items":"characters";
+      document.getElementById("edgeStatLabel").textContent=social?"connections":"relationships";
+      document.getElementById("legendOne").textContent=social?"Account":"Character";
+      document.getElementById("legendTwo").textContent=social?"Post":"Relationship";
+      document.getElementById("emptyHint").textContent=social?"Add an item to begin your map":"Add a character from the roster to begin";
+      document.getElementById("addNode").textContent=social?"＋ Add item":"＋ Add character";
+      document.getElementById("instruction").textContent=social
+        ?"Drag items to arrange the map. Choose “Draw connection”, then select two items."
+        :"Add characters from the roster. Choose “Draw connection”, then select two characters.";
+      document.getElementById("canvasTip").textContent=social
+        ?"An open-ended tiled map. Drag the board to travel; drag a marker to move it."
+        :"Start blank. Add a character from the roster, then map a relationship only when we agree on it.";
+      relation.innerHTML=social
+        ?'<option>follows</option><option>replies to</option><option>reshared</option><option>mentions</option><option>shares an audience with</option><option>custom relationship…</option>'
+        :'<option>is parent of</option><option>is married to</option><option>is related to</option><option>is friends with</option><option>lives with</option><option>meets</option><option>helps</option><option>corresponds with</option><option>conflicts with</option><option>symbolically parallels</option><option>custom relationship…</option>';
+      document.getElementById("mapView").classList.add("active");
+      document.getElementById("mapView").setAttribute("aria-pressed","true");
+      document.getElementById("pyramidView").classList.remove("active");
+      document.getElementById("pyramidView").setAttribute("aria-pressed","false");
+      state.scene="map";boardLayer.style.display="";edgesLayer.style.display="";nodesLayer.style.display="";pyramidLayer.style.display="none";
+      renderCharacterRoster();render();
+      announce(social?"Social maps":"Ulysses experiment map ready");
     }
     function svgPoint(event) {
       const point=map.createSVGPoint(); point.x=event.clientX; point.y=event.clientY;
@@ -441,22 +540,23 @@
     document.getElementById("pyramidView").addEventListener("click",()=>setScene("pyramid"));
 
     document.getElementById("addNode").addEventListener("click",()=>{
-      const label=window.prompt(state.scope==="posts"?"Name this post or item:":"Name this account or item:");
+      const characterMode=state.mode==="ulysses";
+      const label=window.prompt(characterMode?"Name this Ulysses character:":state.scope==="posts"?"Name this post or item:":"Name this account or item:");
       if(!label||!label.trim()) return;
-      const type=state.scope==="posts"?"post":"account";
-      const sub=window.prompt("Add a short platform or note (optional):",type==="post"?"Post":(state.scope==="cross"?"Platform":"Account"));
-      const angle=state.nodes.length*2.4, radius=1.3+Math.min(3,state.nodes.length*.12);
+      const type=characterMode?"character":state.scope==="posts"?"post":"account";
+      const sub=window.prompt("Add a short platform or note (optional):",characterMode?"Ulysses character":type==="post"?"Post":(state.scope==="cross"?"Platform":"Account"));
+      const angle=state.nodes.length*2.4,radius=1.3+Math.min(3,state.nodes.length*.12);
       state.nodes.push({id:newId(),label:label.trim(),sub:(sub||"").trim(),type,
         x:camera.u+Math.cos(angle)*radius,y:camera.v+Math.sin(angle)*radius});
-      setScene("map"); render(); announce("Item added to open map");
+      setScene("map");renderCharacterRoster();render();announce(characterMode?"Character added to map":"Item added to open map");
     });
     document.getElementById("linkMode").addEventListener("click",event=>{
       state.linkMode=!state.linkMode;state.linkStart=null;
       event.currentTarget.classList.toggle("active",state.linkMode);
       event.currentTarget.setAttribute("aria-pressed",String(state.linkMode));
       document.getElementById("instruction").textContent=state.linkMode
-        ?"Select the first item, then the second item to connect them."
-        :"Drag items to arrange the map. Choose “Draw connection”, then select two items.";
+        ?(state.mode==="ulysses"?"Select the first character, then the second character.":"Select the first item, then the second item to connect them.")
+        :(state.mode==="ulysses"?"Add characters from the roster. Choose “Draw connection”, then select two characters.":"Drag items to arrange the map. Choose “Draw connection”, then select two items.");
       setScene("map");announce(state.linkMode?"Choose two items to connect":"Connection mode off");render();
     });
 
@@ -501,8 +601,9 @@
 
     document.getElementById("clearMap").addEventListener("click",()=>{
       if(!state.nodes.length) return;
-      if(!window.confirm("Clear all items and connections from this map?")) return;
-      state.nodes=[];state.edges=[];state.linkStart=null;render();announce("Map cleared");
+      const message=state.mode==="ulysses"?"Clear all characters and relationships from this map?":"Clear all items and connections from this map?";
+      if(!window.confirm(message)) return;
+      state.nodes=[];state.edges=[];state.linkStart=null;renderCharacterRoster();render();announce("Map cleared");
     });
     document.getElementById("exportMap").addEventListener("click",()=>{
       const data={product:"Topos Social Maps",map_base:state.scope,title:document.getElementById("mapTitle").textContent,
@@ -514,7 +615,20 @@
       link.href=url;link.download="topos-social-map.json";link.click();URL.revokeObjectURL(url);announce("Map exported as JSON");
     });
 
+    document.getElementById("socialTab").addEventListener("click",()=>switchTab("social"));
+    document.getElementById("otherUsesTab").addEventListener("click",()=>switchTab("ulysses"));
+    document.getElementById("characterList").addEventListener("click",event=>{
+      const button=event.target.closest("[data-character]");
+      if(!button||button.disabled)return;
+      const character=ulyssesCharacters.find(item=>item.id===button.dataset.character);
+      if(!character)return;
+      const index=state.nodes.length,angle=index*2.4,radius=1.4+Math.min(3,index*.12);
+      state.nodes.push({id:newId(),characterId:character.id,label:character.name,sub:"Ulysses character",type:"character",
+        x:camera.u+Math.cos(angle)*radius,y:camera.v+Math.sin(angle)*radius});
+      setScene("map");renderCharacterRoster();render();announce(character.name+" added to the map");
+    });
     loadPreset("cross");
+    renderCharacterRoster();
   </script>
 </body>
 </html>
