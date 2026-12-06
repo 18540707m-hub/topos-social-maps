@@ -119,6 +119,41 @@
     .add-character:disabled { color: #82938e; border-color: #405650; background: #1a2a2c; cursor: default; }
     .source-note { border-top: 1px solid #2a3b50aa; margin-top: 13px; padding-top: 11px; color: var(--dim); font-size: 10px; line-height: 1.55; }
     .source-note a { color: #a6c8ed; text-decoration: underline; text-underline-offset: 2px; }
+    .relationship-tool { border: 1px solid #34475c; border-radius: 12px; background: #132136; padding: 12px; margin: 13px 0; }
+    .relationship-tool h3 { margin: 0 0 10px; font-size: 12px; }
+    .relationship-tool .field-label { margin: 8px 0 5px; }
+    .relationship-tool input, .relationship-tool textarea { width: 100%; border: 1px solid #34475c; border-radius: 9px; color: var(--ink); background: #101e30; padding: 9px 10px; font: inherit; font-size: 11px; }
+    .relationship-tool textarea { resize: vertical; line-height: 1.45; }
+    .time-form { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .evidence-toggle { margin-top: 10px; border: 0; background: transparent; color: #a6c8ed; padding: 4px 0; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .relationship-submit { width: 100%; margin-top: 8px; }
+    .character-row { grid-template-columns: minmax(0,1fr) auto; }
+    .character-row .character-actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+    .upload-image { position: relative; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #34475c; border-radius: 7px; color: #b6c4cf; background: #1b2b3f; padding: 6px 8px; font-size: 9px; cursor: pointer; white-space: nowrap; }
+    .upload-image input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+    .upload-image:focus-within { outline: 2px solid var(--mint); outline-offset: 2px; }
+    .edge-time { fill: #89e0c1; font-size: 8px; text-anchor: middle; paint-order: stroke; stroke: #111e30; stroke-width: 4px; stroke-linejoin: round; }
+    .map-options { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); padding: 8px 16px; background: #152438; }
+    .zoom-controls, .screen-controls { display: flex; align-items: center; gap: 7px; }
+    .zoom-controls { color: var(--muted); font-size: 11px; }
+    .map-control { border: 1px solid #354960; border-radius: 8px; color: var(--ink); background: #20324a; padding: 7px 10px; font-size: 10px; font-weight: 680; }
+    .map-control:hover, .map-control[aria-pressed="true"] { color: var(--mint); border-color: #73cdb0; background: #19352f; }
+    .map-panel.mode-70 { position: fixed; z-index: 1001; left: 15vw; top: 15vh; width: 70vw; height: 70vh; display: flex; flex-direction: column; }
+    .map-panel.mode-fullscreen-fallback { position: fixed; z-index: 1001; inset: 0; width: 100vw; height: 100vh; display: flex; flex-direction: column; border-radius: 0; }
+    .map-panel.mode-70 .canvas-wrap, .map-panel.mode-fullscreen-fallback .canvas-wrap { flex: 1; min-height: 0; }
+    .map-panel.mode-70 svg, .map-panel.mode-fullscreen-fallback svg { height: 100%; min-height: 0; }
+    .map-dimmer:not([hidden]) { position: fixed; inset: 0; z-index: 1000; background: #07111ddd; }
+    .map-panel:fullscreen { width: 100vw; height: 100vh; border-radius: 0; background: #101a2a; display: flex; flex-direction: column; }
+    .map-panel:fullscreen .canvas-wrap { flex: 1; min-height: 0; }
+    .map-panel:fullscreen svg { height: 100%; min-height: 0; }
+    @media(max-width:560px) {
+      .map-options { padding: 8px; align-items: flex-start; }
+      .screen-controls { gap: 4px; }
+      .map-control { padding: 7px; }
+      .time-form { grid-template-columns: 1fr; gap: 0; }
+      .map-panel.mode-70 { left: 5vw; top: 15vh; width: 90vw; height: 70vh; }
+      .character-row .character-actions { max-width: 85px; }
+    }
     .character-piece { fill: #a7b8ff; stroke: #e1e7ff; stroke-width: 1; }
     .scene-switch { display: flex; gap: 5px; align-items: center; }
     .scene-button { border: 1px solid #34475c; border-radius: 8px; color: #aebbc5; background: #132136; padding: 7px 9px; font-size: 10px; font-weight: 650; }
@@ -230,11 +265,30 @@
         <aside class="panel character-panel" id="characterPanel" hidden>
           <div class="section-label"><span class="step">Ulysses</span> Character index</div>
           <p class="character-intro">A working roster of key characters and textual context. These notes are not map connections: add characters one at a time, then decide together which relationships the evidence supports.</p>
+          <section class="relationship-tool" aria-labelledby="relationshipHeading">
+            <h3 id="relationshipHeading">Add a relationship</h3>
+            <label class="field-label" for="relFrom">From</label><select id="relFrom"></select>
+            <label class="field-label" for="relationshipType">Relationship</label><select id="relationshipType"></select>
+            <label class="field-label" for="relTo">To</label><select id="relTo"></select>
+            <div class="time-form">
+              <div><label class="field-label" for="relationEpisode">Episode</label><select id="relationEpisode"></select></div>
+              <div><label class="field-label" for="relationTime">Time / scene note</label><input id="relationTime" type="text" placeholder="e.g. morning, remembered past"></div>
+            </div>
+            <button class="evidence-toggle" id="evidenceToggle" type="button" aria-expanded="false">＋ Add text evidence</button>
+            <div id="evidenceFields" hidden>
+              <label class="field-label" for="evidenceReference">Text reference</label>
+              <input id="evidenceReference" type="text" placeholder="Episode, page, or passage marker">
+              <label class="field-label" for="evidenceExcerpt">Passage or evidence note</label>
+              <textarea id="evidenceExcerpt" rows="3" placeholder="Paste the relevant passage, or leave ready for text import."></textarea>
+            </div>
+            <button class="action primary relationship-submit" id="addRelationship" type="button">Add relationship to map</button>
+            <p class="microcopy">Both characters are placed on the map automatically. Evidence is optional now and can be populated from imported text later.</p>
+          </section>
           <div class="character-list" id="characterList"></div>
           <div class="source-note">Starter roster informed by <a href="https://www.britishlibrary.cn/en/works/an-introduction-to-ulysses/" target="_blank" rel="noopener">The British Library</a> and <a href="https://www.sparknotes.com/lit/ulysses/characters/" target="_blank" rel="noopener">SparkNotes’ character list</a>.</div>
         </aside>
 
-        <section class="panel map-panel" aria-label="Map canvas">
+        <section class="panel map-panel" id="mapPanel" aria-label="Map canvas">
           <div class="map-top">
             <div>
               <div class="map-title" id="mapTitle">Cross-media account map</div>
@@ -247,6 +301,17 @@
             <div class="map-stats" aria-live="polite">
               <span class="stat"><b id="nodeCount">0</b> <span id="nodeStatLabel">items</span></span>
               <span class="stat"><b id="edgeCount">0</b> <span id="edgeStatLabel">connections</span></span>
+            </div>
+          </div>
+          <div class="map-options" role="toolbar" aria-label="Map display options">
+            <div class="zoom-controls">
+              <button class="map-control" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+              <span id="zoomDisplay" aria-live="polite">100%</span>
+              <button class="map-control" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in">＋</button>
+            </div>
+            <div class="screen-controls">
+              <button class="map-control" id="view70" type="button" aria-pressed="false">70% screen</button>
+              <button class="map-control" id="fullScreen" type="button" aria-pressed="false">Full screen</button>
             </div>
           </div>
           <div class="canvas-wrap" id="canvasWrap">
@@ -274,12 +339,10 @@
             <div class="status" id="status" aria-live="polite">Sample map loaded</div>
           </div>
         </section>
+        <div class="map-dimmer" id="mapDimmer" hidden></div>
       </section>
       <p class="note"><strong>Built for social media work, with room beyond it.</strong> The same map structure can describe relationships in literature, communities, organizations, and other connected systems.</p>
-    </main>
-  </div>
-
-  <script>
+    </main<script>
     const presets = {
       cross: {
         title: "Cross-media account map", subtitle: "One identity, several public profiles",
@@ -342,7 +405,9 @@
     const nodeCount = document.getElementById("nodeCount");
     const edgeCount = document.getElementById("edgeCount");
     const relation = document.getElementById("relation");
-    const camera = {u:0, v:0};
+    const camera = {u:0, v:0, zoom:1};
+    const characterImages={};
+    ulyssesCharacters.forEach(character=>{try{const image=localStorage.getItem("topos-ulysses-image-"+character.id);if(image)characterImages[character.id]=image;}catch(error){}});
     const state = {scope:"cross", mode:"social", nodes:[], edges:[], linkMode:false, linkStart:null, dragging:null, panning:null, scene:"map"};
     const graphs={social:{nodes:[],edges:[]},ulysses:{nodes:[],edges:[]}};
     const ulyssesCharacters=[
@@ -362,16 +427,21 @@
       {id:"josie-breen",name:"Josie Breen",note:"Bloom’s old romantic interest, now married to Denis Breen; she meets Bloom during the day."},
       {id:"the-citizen",name:"The Citizen",note:"Unnamed nationalist figure who confronts Bloom in Barney Kiernan’s pub in “Cyclops.”"}
     ];
+    const ulyssesEpisodes=[
+      ["01","Telemachus"],["02","Nestor"],["03","Proteus"],["04","Calypso"],["05","Lotus Eaters"],["06","Hades"],
+      ["07","Aeolus"],["08","Lestrygonians"],["09","Scylla and Charybdis"],["10","Wandering Rocks"],["11","Sirens"],["12","Cyclops"],
+      ["13","Nausicaa"],["14","Oxen of the Sun"],["15","Circe"],["16","Eumaeus"],["17","Ithaca"],["18","Penelope"]
+    ];
 
     function announce(message) { statusEl.textContent = message; }
     function safeText(value) { return String(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
     function getNode(id) { return state.nodes.find(node => node.id === id); }
     function project(u,v) {
-      const du=u-camera.u, dv=v-camera.v;
-      return {x:450+(du-dv)*48, y:178+(du+dv)*24};
+      const du=u-camera.u, dv=v-camera.v, z=camera.zoom;
+      return {x:450+(du-dv)*48*z, y:178+(du+dv)*24*z};
     }
     function unproject(x,y) {
-      const dx=(x-450)/48, dy=(y-178)/24;
+      const z=camera.zoom, dx=(x-450)/(48*z), dy=(y-178)/(24*z);
       return {u:camera.u+(dx+dy)/2, v:camera.v+(dy-dx)/2};
     }
     function loadPreset(scope) {
@@ -400,8 +470,9 @@
     }
     function drawBoard() {
       let html="";
-      const u0=Math.floor(camera.u)-10, v0=Math.floor(camera.v)-10;
-      for(let u=u0;u<u0+21;u++) for(let v=v0;v<v0+21;v++) {
+      const reach=Math.ceil(10/camera.zoom)+2;
+      const u0=Math.floor(camera.u)-reach, v0=Math.floor(camera.v)-reach, side=reach*2+1;
+      for(let u=u0;u<u0+side;u++) for(let v=v0;v<v0+side;v++) {
         const a=project(u,v), b=project(u+1,v), c=project(u+1,v+1), d=project(u,v+1);
         if(Math.max(a.x,b.x,c.x,d.x)<-20 || Math.min(a.x,b.x,c.x,d.x)>920 ||
            Math.max(a.y,b.y,c.y,d.y)<-20 || Math.min(a.y,b.y,c.y,d.y)>560) continue;
@@ -418,15 +489,23 @@
       const liftFrom=from.type==="post"?52:48, liftTo=to.type==="post"?52:48;
       const x1=a.x,y1=a.y-liftFrom,x2=b.x,y2=b.y-liftTo;
       const mx=(x1+x2)/2,my=(y1+y2)/2-8;
-      return '<g><line class="edge-line" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" marker-end="url(#arrow)"></line><text class="edge-label" x="'+mx+'" y="'+my+'">'+safeText(edge.label)+'</text></g>';
+      const timeParts=[];
+      if(edge.episode)timeParts.push("Ep. "+(edge.episode_number?edge.episode_number+" ":"")+edge.episode);
+      if(edge.time_index)timeParts.push(edge.time_index);
+      if(edge.evidence&&(edge.evidence.excerpt||edge.evidence.reference))timeParts.push("evidence attached");
+      const timeLine=timeParts.length?'<text class="edge-time" x="'+mx+'" y="'+(my+13)+'">'+safeText(timeParts.join(" · "))+'</text>':"";
+      return '<g><line class="edge-line" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" marker-end="url(#arrow)"></line><text class="edge-label" x="'+mx+'" y="'+my+'">'+safeText(edge.label)+'</text>'+timeLine+'</g>';
     }
     function drawNode(node) {
       const p=project(node.x,node.y), h=node.type==="post"?52:48;
       const selected=state.linkStart===node.id?" selected":"";
+      const avatar=node.type==="character"&&node.image
+        ?'<defs><clipPath id="avatar-'+node.id+'"><circle cx="0" cy="-9" r="12"></circle></clipPath></defs><circle cx="0" cy="-9" r="13" fill="#a7b8ff" stroke="#e1e7ff"></circle><image href="'+safeText(node.image)+'" x="-12" y="-21" width="24" height="24" preserveAspectRatio="xMidYMid slice" clip-path="url(#avatar-'+node.id+')"></image>'
+        :"";
       let piece=node.type==="post"
         ? '<path class="post-piece" d="M-11 -2 L7 -2 L12 3 L12 20 L-11 20 Z"></path><path d="M7 -2 L7 4 L12 4" fill="none" stroke="#725b30"></path><path d="M-6 7 H7 M-6 12 H7" stroke="#725b30" stroke-width="1.4"></path>'
         : node.type==="character"
-          ? '<ellipse class="character-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="character-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="character-piece" cx="0" cy="-9" r="6"></circle>'
+          ? (avatar||'<ellipse class="character-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="character-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="character-piece" cx="0" cy="-9" r="6"></circle>')
           : '<ellipse class="account-piece" cx="0" cy="17" rx="17" ry="4"></ellipse><path class="account-piece" d="M-11 14 C-10 7 -5 2 -4 -3 A7 7 0 1 1 4 -3 C5 2 10 7 11 14 Z"></path><circle class="account-piece" cx="0" cy="-9" r="6"></circle>';
       return '<g class="node'+selected+'" data-id="'+node.id+'"><ellipse class="node-shadow" cx="'+p.x+'" cy="'+(p.y+2)+'" rx="24" ry="7"></ellipse><rect class="node-stem" x="'+(p.x-4)+'" y="'+(p.y-h)+'" width="8" height="'+(h-4)+'" rx="3"></rect><g transform="translate('+p.x+' '+(p.y-h)+')">'+piece+'<rect class="node-label-plate" x="-72" y="-55" width="144" height="28" rx="7"></rect><text text-anchor="middle" y="-43">'+safeText(node.label)+'</text><text class="sub" text-anchor="middle" y="-32">'+safeText(node.sub||(node.type==="post"?"Post":node.type==="character"?"Ulysses character":"Account"))+'</text></g></g>';
     }
@@ -480,8 +559,34 @@
       const list=document.getElementById("characterList");
       list.innerHTML=ulyssesCharacters.map(character=>{
         const added=state.nodes.some(node=>node.characterId===character.id);
-        return '<article class="character-row"><div><strong>'+safeText(character.name)+'</strong><p>'+safeText(character.note)+'</p></div><button class="add-character" data-character="'+character.id+'" '+(added?"disabled":"")+'>'+(added?"Added":"Add to map")+'</button></article>';
+        const portrait=characterImages[character.id]?"Replace portrait":"Add portrait";
+        return '<article class="character-row"><div><strong>'+safeText(character.name)+'</strong><p>'+safeText(character.note)+'</p></div><div class="character-actions"><button class="add-character" data-character="'+character.id+'" '+(added?"disabled":"")+'>'+(added?"Added":"Add to map")+'</button><label class="upload-image" title="Attach an image outside the map"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-character-image="'+character.id+'" aria-label="'+safeText(portrait+" for "+character.name)+'"><span>'+portrait+'</span></label></div></article>';
       }).join("");
+    }
+    function populateRelationshipForm() {
+      const choices='<option value="">Choose a character…</option>'+ulyssesCharacters.map(character=>'<option value="'+character.id+'">'+safeText(character.name)+'</option>').join("");
+      document.getElementById("relFrom").innerHTML=choices;
+      document.getElementById("relTo").innerHTML=choices;
+      document.getElementById("relationshipType").innerHTML='<option value="is related to">is related to</option><option>is parent of</option><option>is married to</option><option>is friends with</option><option>lives with</option><option>meets</option><option>helps</option><option>corresponds with</option><option>conflicts with</option><option>symbolically parallels</option><option value="custom relationship…">custom relationship…</option>';
+      document.getElementById("relationEpisode").innerHTML='<option value="">Choose episode…</option>'+ulyssesEpisodes.map(([n,name])=>'<option value="'+n+'|'+name+'">'+n+' · '+safeText(name)+'</option>').join("");
+    }
+    function addCharacterNode(character) {
+      let existing=state.nodes.find(node=>node.characterId===character.id);
+      if(existing)return existing;
+      const index=state.nodes.length,angle=index*2.4,radius=1.4+Math.min(3,index*.12);
+      const node={id:newId(),characterId:character.id,label:character.name,sub:"Ulysses character",type:"character",image:characterImages[character.id]||null,
+        x:camera.u+Math.cos(angle)*radius,y:camera.v+Math.sin(angle)*radius};
+      state.nodes.push(node);
+      return node;
+    }
+    function currentTemporalData() {
+      const raw=document.getElementById("relationEpisode").value||"";
+      const parts=raw?raw.split("|",2):[];
+      const evidenceText=(document.getElementById("evidenceExcerpt").value||"").trim();
+      const evidenceReference=(document.getElementById("evidenceReference").value||"").trim();
+      const evidence=(evidenceText||evidenceReference)?{excerpt:evidenceText,reference:evidenceReference}:null;
+      return {episode_number:parts[0]?Number(parts[0]):null,episode:parts[1]||null,
+        time_index:(document.getElementById("relationTime").value||"").trim(),evidence};
     }
     function switchTab(mode) {
       if(mode===state.mode) return;
@@ -518,6 +623,8 @@
       relation.innerHTML=social
         ?'<option>follows</option><option>replies to</option><option>reshared</option><option>mentions</option><option>shares an audience with</option><option>custom relationship…</option>'
         :'<option>is parent of</option><option>is married to</option><option>is related to</option><option>is friends with</option><option>lives with</option><option>meets</option><option>helps</option><option>corresponds with</option><option>conflicts with</option><option>symbolically parallels</option><option>custom relationship…</option>';
+      populateRelationshipForm();
+      camera.zoom=1;document.getElementById("zoomDisplay").textContent="100%";
       document.getElementById("mapView").classList.add("active");
       document.getElementById("mapView").setAttribute("aria-pressed","true");
       document.getElementById("pyramidView").classList.remove("active");
@@ -525,6 +632,51 @@
       state.scene="map";boardLayer.style.display="";edgesLayer.style.display="";nodesLayer.style.display="";pyramidLayer.style.display="none";
       renderCharacterRoster();render();
       announce(social?"Social maps":"Ulysses experiment map ready");
+    }
+    function changeZoom(delta) {
+      camera.zoom=Math.max(.5,Math.min(2.5,Math.round((camera.zoom+delta)*10)/10));
+      document.getElementById("zoomDisplay").textContent=Math.round(camera.zoom*100)+"%";
+      render();
+    }
+    const mapPanel=document.getElementById("mapPanel"), mapDimmer=document.getElementById("mapDimmer");
+    function set70View(active) {
+      mapPanel.classList.toggle("mode-70",active);
+      mapDimmer.hidden=!active;
+      document.getElementById("view70").setAttribute("aria-pressed",String(active));
+    }
+    function toggle70View() {
+      if(document.fullscreenElement===mapPanel)document.exitFullscreen().catch(()=>{});
+      set70View(!mapPanel.classList.contains("mode-70"));
+    }
+    async function toggleFullscreen() {
+      if(document.fullscreenElement===mapPanel){await document.exitFullscreen();return;}
+      set70View(false);
+      if(mapPanel.requestFullscreen){
+        try{await mapPanel.requestFullscreen();}catch(error){mapPanel.classList.add("mode-fullscreen-fallback");}
+      }else mapPanel.classList.add("mode-fullscreen-fallback");
+      updateFullscreenButton();
+    }
+    function updateFullscreenButton() {
+      const active=document.fullscreenElement===mapPanel||mapPanel.classList.contains("mode-fullscreen-fallback");
+      document.getElementById("fullScreen").textContent=active?"Exit full screen":"Full screen";
+      document.getElementById("fullScreen").setAttribute("aria-pressed",String(active));
+      if(document.fullscreenElement!==mapPanel)mapPanel.classList.remove("mode-fullscreen-fallback");
+    }
+    function addRelationshipFromForm() {
+      const fromId=document.getElementById("relFrom").value,toId=document.getElementById("relTo").value;
+      if(!fromId||!toId){announce("Choose both characters first");return;}
+      if(fromId===toId){announce("Choose two different characters");return;}
+      const fromCharacter=ulyssesCharacters.find(character=>character.id===fromId);
+      const toCharacter=ulyssesCharacters.find(character=>character.id===toId);
+      if(!fromCharacter||!toCharacter)return;
+      let label=document.getElementById("relationshipType").value;
+      if(label==="custom relationship…"){label=window.prompt("Name this relationship:");if(!label||!label.trim())return;}
+      const from=addCharacterNode(fromCharacter),to=addCharacterNode(toCharacter),temporal=currentTemporalData();
+      state.edges.push({from:from.id,to:to.id,label:label.trim(),...temporal});
+      setScene("map");renderCharacterRoster();render();announce("Relationship added with its time index");
+      document.getElementById("relFrom").value="";document.getElementById("relTo").value="";
+      document.getElementById("relationEpisode").value="";document.getElementById("relationTime").value="";
+      document.getElementById("evidenceReference").value="";document.getElementById("evidenceExcerpt").value="";
     }
     function svgPoint(event) {
       const point=map.createSVGPoint(); point.x=event.clientX; point.y=event.clientY;
@@ -555,8 +707,8 @@
       event.currentTarget.classList.toggle("active",state.linkMode);
       event.currentTarget.setAttribute("aria-pressed",String(state.linkMode));
       document.getElementById("instruction").textContent=state.linkMode
-        ?(state.mode==="ulysses"?"Select the first character, then the second character.":"Select the first item, then the second item to connect them.")
-        :(state.mode==="ulysses"?"Add characters from the roster. Choose “Draw connection”, then select two characters.":"Drag items to arrange the map. Choose “Draw connection”, then select two items.");
+        ?(state.mode==="ulysses"?"Select two characters; episode, time, and evidence fields are taken from the form.":"Select the first item, then the second item to connect them.")
+        :(state.mode==="ulysses"?"Use the relationship form or choose “Draw connection” to link two characters.":"Drag items to arrange the map. Choose “Draw connection”, then select two items.");
       setScene("map");announce(state.linkMode?"Choose two items to connect":"Connection mode off");render();
     });
 
@@ -569,9 +721,10 @@
           if(!state.linkStart){state.linkStart=id;announce("Now choose the item this connects to");render();}
           else if(state.linkStart===id){state.linkStart=null;announce("Choose a different item");render();}
           else{
-            let label=relation.value;
+            let label=state.mode==="ulysses"?document.getElementById("relationshipType").value:relation.value;
             if(label==="custom relationship…"){label=window.prompt("Name this relationship:");if(!label||!label.trim()){state.linkStart=null;render();return;}}
-            state.edges.push({from:state.linkStart,to:id,label:label.trim()});
+            const temporal=state.mode==="ulysses"?currentTemporalData():{};
+            state.edges.push({from:state.linkStart,to:id,label:label.trim(),...temporal});
             state.linkStart=null;announce("Connection added");render();
           }
           return;
@@ -592,7 +745,7 @@
       }
       if(state.panning){
         const p=svgPoint(event),dx=p.x-state.panning.x,dy=p.y-state.panning.y;
-        const du=-dx/96-dy/48,dv=dx/96-dy/48;
+        const du=-dx/(96*camera.zoom)-dy/(48*camera.zoom),dv=dx/(96*camera.zoom)-dy/(48*camera.zoom);
         camera.u=state.panning.u+du;camera.v=state.panning.v+dv;render();
       }
     });
@@ -608,8 +761,8 @@
     document.getElementById("exportMap").addEventListener("click",()=>{
       const data={product:"Topos Social Maps",map_base:state.scope,title:document.getElementById("mapTitle").textContent,
         exported_at:new Date().toISOString(),
-        items:state.nodes.map(({id,label,sub,type,x,y})=>({id,label,note:sub,type,position:{x,y}})),
-        connections:state.edges.map(({from,to,label})=>({from,to,label}))};
+        items:state.nodes.map(node=>({id:node.id,label:node.label,note:node.sub,type:node.type,character_id:node.characterId||null,image_data:node.image||null,position:{x:node.x,y:node.y}})),
+        connections:state.edges.map(edge=>({from:edge.from,to:edge.to,label:edge.label,episode_number:edge.episode_number||null,episode:edge.episode||null,time_index:edge.time_index||"",evidence:edge.evidence||null}))};
       const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="topos-social-map.json";link.click();URL.revokeObjectURL(url);announce("Map exported as JSON");
@@ -622,13 +775,43 @@
       if(!button||button.disabled)return;
       const character=ulyssesCharacters.find(item=>item.id===button.dataset.character);
       if(!character)return;
-      const index=state.nodes.length,angle=index*2.4,radius=1.4+Math.min(3,index*.12);
-      state.nodes.push({id:newId(),characterId:character.id,label:character.name,sub:"Ulysses character",type:"character",
-        x:camera.u+Math.cos(angle)*radius,y:camera.v+Math.sin(angle)*radius});
+      addCharacterNode(character);
       setScene("map");renderCharacterRoster();render();announce(character.name+" added to the map");
     });
+    document.getElementById("characterList").addEventListener("change",async event=>{
+      const input=event.target.closest("[data-character-image]");
+      if(!input||!input.files||!input.files[0])return;
+      const character=ulyssesCharacters.find(item=>item.id===input.dataset.character);
+      const file=input.files[0];
+      if(!character)return;
+      if(!file.type.startsWith("image/")||file.type==="image/svg+xml"){announce("Choose a PNG, JPEG, WebP, or GIF image");input.value="";return;}
+      if(file.size>8*1024*1024){announce("Please choose an image under 8 MB");input.value="";return;}
+      try{
+        const bitmap=await createImageBitmap(file),scale=Math.min(1,320/Math.max(bitmap.width,bitmap.height));
+        const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+        const data=canvas.toDataURL("image/jpeg",.82);characterImages[character.id]=data;
+        try{localStorage.setItem("topos-ulysses-image-"+character.id,data);}catch(error){}
+        state.nodes.forEach(node=>{if(node.characterId===character.id)node.image=data;});
+        renderCharacterRoster();render();announce("Portrait attached to "+character.name+" from the roster");
+      }catch(error){announce("Could not read that image");}
+      input.value="";
+    });
+    document.getElementById("addRelationship").addEventListener("click",addRelationshipFromForm);
+    document.getElementById("evidenceToggle").addEventListener("click",event=>{
+      const fields=document.getElementById("evidenceFields"),open=fields.hidden;
+      fields.hidden=!open;event.currentTarget.setAttribute("aria-expanded",String(open));
+      event.currentTarget.textContent=open?"− Hide evidence":"＋ Add text evidence";
+    });
+    document.getElementById("zoomIn").addEventListener("click",()=>changeZoom(.2));
+    document.getElementById("zoomOut").addEventListener("click",()=>changeZoom(-.2));
+    document.getElementById("view70").addEventListener("click",toggle70View);
+    document.getElementById("fullScreen").addEventListener("click",toggleFullscreen);
+    document.getElementById("mapDimmer").addEventListener("click",()=>set70View(false));
+    document.addEventListener("fullscreenchange",updateFullscreenButton);
     loadPreset("cross");
     renderCharacterRoster();
+  </script>);
   </script>
 </body>
 </html>
